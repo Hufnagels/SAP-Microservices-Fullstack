@@ -63,6 +63,7 @@ services:
       context: .
       dockerfile: services/auth-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: auth-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres-auth:5432/auth_db
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-at-least-256-bits-long}
@@ -80,6 +81,7 @@ services:
       context: .
       dockerfile: services/orders-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: orders-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/orders_db
     depends_on:
@@ -91,6 +93,7 @@ services:
       context: .
       dockerfile: services/inventory-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: inventory-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/inventory_db
     depends_on:
@@ -102,6 +105,7 @@ services:
       context: .
       dockerfile: services/reporting-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: reporting-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/reporting_db
     depends_on:
@@ -114,6 +118,7 @@ services:
       context: .
       dockerfile: services/sensor-ingest-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: sensor-ingest-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/events_db
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-guest}@rabbitmq:5672/
@@ -127,6 +132,7 @@ services:
       context: .
       dockerfile: services/sap-b1-adapter-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: sap-b1-adapter-service
       B1_BASE_URL: ${SAP_B1_SERVICE_LAYER_URL:-https://172.22.248.4:50000/b1s}
       B1_COMPANY_DB: ${SAP_B1_COMPANY_DB:-BRD_PS_20250407}
@@ -178,6 +184,7 @@ services:
       context: .
       dockerfile: services/file-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: file-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres-files:5432/files_db
       STORAGE_DIR: /app/storage
@@ -211,6 +218,7 @@ services:
       context: .
       dockerfile: services/maps-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: maps-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres-maps:5432/maps_db
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-at-least-256-bits-long}
@@ -274,6 +282,7 @@ services:
       context: .
       dockerfile: services/opcua-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: opcua-service
       OPCUA_ENDPOINT: ${OPCUA_ENDPOINT:-opc.tcp://192.168.0.1:4840}
       OPCUA_USERNAME: ${OPCUA_USERNAME:-}
@@ -296,6 +305,7 @@ services:
       context: .
       dockerfile: services/binpack-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: binpack-service
 
   postgres-labeling:
@@ -321,6 +331,7 @@ services:
       context: .
       dockerfile: services/labeling-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: labeling-service
       PRINTER_IP: ${PRINTER_IP:-192.168.1.100}
       PRINTER_PORT: ${PRINTER_PORT:-9100}
@@ -462,6 +473,7 @@ services:
       context: .
       dockerfile: services/lotgen-service/Dockerfile
     environment:
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
       APP_NAME: lotgen-service
       POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres-lot:5432/lot_db
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-at-least-256-bits-long}

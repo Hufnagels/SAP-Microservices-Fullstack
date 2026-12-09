@@ -198,6 +198,10 @@ def _create_services_table():
                        VALUES (%s,%s,%s,%s,%s,%s,%s)""",
                     seeds,
                 )
+            # Self-registration bookkeeping (2026-12-09)
+            cur.execute("ALTER TABLE services ADD COLUMN IF NOT EXISTS last_registered_at TIMESTAMPTZ")
+            # Keep the id sequence ahead of rows inserted with explicit ids (restores, manual seeds)
+            cur.execute("SELECT setval('services_id_seq', GREATEST((SELECT COALESCE(MAX(id), 0) FROM services), 1))")
     log.info("services table ready")
 
 
@@ -365,6 +369,36 @@ def update_service(service_id: int, **kwargs) -> dict | None:
             )
             row = cur.fetchone()
             return dict(row) if row else None
+
+
+def register_service_upsert(*, name: str, pascal_name: str | None, description: str | None,
+                            service_url: str | None, port: int | None,
+                            make_command: str | None, api_endpoint: str) -> tuple[dict, bool]:
+    """Insert or refresh a service row by name (self-registration).
+
+    Descriptive fields are overwritten only with non-null values; is_active is never
+    touched, so a service an admin switched off stays off. Returns (row, created).
+    """
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute(
+                """INSERT INTO services
+                       (name, pascal_name, description, service_url, port, make_command, api_endpoint, last_registered_at)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s, NOW())
+                   ON CONFLICT (name) DO UPDATE SET
+                       pascal_name  = COALESCE(EXCLUDED.pascal_name,  services.pascal_name),
+                       description  = COALESCE(EXCLUDED.description,  services.description),
+                       service_url  = COALESCE(EXCLUDED.service_url,  services.service_url),
+                       port         = COALESCE(EXCLUDED.port,         services.port),
+                       make_command = COALESCE(EXCLUDED.make_command, services.make_command),
+                       api_endpoint = EXCLUDED.api_endpoint,
+                       last_registered_at = NOW()
+                   RETURNING *, (xmax = 0) AS created""",
+                (name, pascal_name, description, service_url, port, make_command, api_endpoint),
+            )
+            row = dict(cur.fetchone())
+            created = bool(row.pop("created"))
+            return row, created
 
 
 def delete_service(service_id: int) -> bool:

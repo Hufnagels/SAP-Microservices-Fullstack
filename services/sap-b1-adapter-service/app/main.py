@@ -23,6 +23,14 @@ settings = Settings()
 
 app = FastAPI(title="SAP B1 Adapter Service", version="1.0.0")
 
+# Self-registration in the admin service list (auth-service); no-op without SERVICE_REGISTRATION_TOKEN
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="sap-b1-adapter-service", api_endpoint="/sap", pascal_name="SapB1AdapterService",
+    description="SAP B1 Service Layer adapter — sync queries to MSSQL",
+    make_command="make up-sap",
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

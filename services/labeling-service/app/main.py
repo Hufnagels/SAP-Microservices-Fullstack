@@ -20,6 +20,14 @@ app = FastAPI(
     version="0.3.0",
 )
 
+# Self-registration in the admin service list (auth-service); no-op without SERVICE_REGISTRATION_TOKEN
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="labeling-service", api_endpoint="/labeling", pascal_name="LabelingService",
+    description="Live labeling and label printing service",
+    make_command="make up-labeling",
+)
+
 
 @app.on_event("startup")
 def on_startup() -> None:

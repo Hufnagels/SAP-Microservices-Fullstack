@@ -21,6 +21,14 @@ app = FastAPI(
     version="0.2.0",
 )
 
+# Self-registration in the admin service list (auth-service); no-op without SERVICE_REGISTRATION_TOKEN
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="binpack-service", api_endpoint="/binpack", pascal_name="BinpackService",
+    description="3D bin packing optimisation service",
+    make_command="make up-binpack",
+)
+
 # items.json is copied into the image at /app/data/items.json
 # Override with ITEMS_PATH env var if needed.
 ITEMS_PATH = Path(os.getenv("ITEMS_PATH", Path(__file__).resolve().parent.parent / "data" / "items.json"))
