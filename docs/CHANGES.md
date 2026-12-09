@@ -4,6 +4,12 @@ All notable changes to the MicroServices monorepo are documented here.
 
 ---
 
+## 2026-12-09 — CI
+
+- **`.github/workflows/ci.yml`** (new) — on push to `main` and on every pull request: `python -m compileall` over `services/` and `shared/`, and `docker compose config -q` for `docker-compose.yml` and `infrastructure/mssql/docker-compose.yml`.
+
+---
+
 ## 2026-12-09 — Service self-registration
 
 ### auth-service
