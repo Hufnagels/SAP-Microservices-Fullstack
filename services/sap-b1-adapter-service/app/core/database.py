@@ -43,9 +43,8 @@ class DatabaseError(Exception):
         }
 
 
-def connect_sql(retry_count: int = 0):
-    """Connect to SQL Server with proper connection string and retry logic"""
-
+def build_connection_string(login_timeout: int = 30) -> str:
+    """ODBC connection string for the ReportingDB (shared by connect_sql and check_db)."""
     # Build proper connection string
     if DST_TRUSTED:
         connection_string = (
@@ -53,8 +52,8 @@ def connect_sql(retry_count: int = 0):
             f"SERVER={DST_SERVER};"
             f"DATABASE={DST_DB};"
             "Trusted_Connection=yes;"
-            "Connection Timeout=30;"
-            "Login Timeout=30;"
+            f"Connection Timeout={login_timeout};"
+            f"Login Timeout={login_timeout};"
             "TrustServerCertificate=yes;"
             "MARS_Connection=yes;"  # ODBC keyword; ODBC Driver 18.7+ rejects the ADO.NET "MultipleActiveResultSets"
         )
@@ -66,11 +65,18 @@ def connect_sql(retry_count: int = 0):
             f"UID={DST_USER};"
             f"PWD={DST_PWD};"
             "Encrypt=no;"
-            "Connection Timeout=30;"
-            "Login Timeout=30;"
+            f"Connection Timeout={login_timeout};"
+            f"Login Timeout={login_timeout};"
             "TrustServerCertificate=yes;"
             "MARS_Connection=yes;"  # ODBC keyword; ODBC Driver 18.7+ rejects the ADO.NET "MultipleActiveResultSets"
         )
+
+    return connection_string
+
+
+def connect_sql(retry_count: int = 0):
+    """Connect to SQL Server with proper connection string and retry logic"""
+    connection_string = build_connection_string()
 
     try:
         conn = pyodbc.connect(connection_string, autocommit=False)
@@ -465,3 +471,29 @@ def log_job_end(
             error_message = ?
         WHERE job_id = ?
     """, (status, rows_written, error, job_id))
+
+
+_DB_CHECK_TTL_S = 10.0
+_db_check_cache: tuple[float, bool] = (0.0, False)
+
+
+def check_db(timeout: int = 3) -> bool:
+    """Cheap liveness check for /sap/health: connect + SELECT 1, cached for 10 s.
+
+    Never raises; the error is logged here, not returned (health is unauthenticated).
+    """
+    global _db_check_cache
+    now = time.monotonic()
+    if now - _db_check_cache[0] < _DB_CHECK_TTL_S:
+        return _db_check_cache[1]
+    ok = False
+    try:
+        conn = pyodbc.connect(build_connection_string(login_timeout=timeout), timeout=timeout, autocommit=True)
+        try:
+            ok = conn.execute("SELECT 1").fetchone()[0] == 1
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.error(f"Health DB check failed: {e}")
+    _db_check_cache = (now, ok)
+    return ok

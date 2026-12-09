@@ -4,11 +4,13 @@ Adapted from sap/backend/app3 — auth changed to shared-JWT model.
 """
 import logging
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.schemas import SyncRequest
 from app.core import (
     connect_sql,
+    check_db,
     write_to_sql_server,
     fetch_b1_rows,
     log_job_start,
@@ -92,7 +94,14 @@ def _run_sync(*, endpoint: str, req: SyncRequest, username: str | None = None,
 
 @router.get("/health")
 def health():
-    return {"status": "ok", "service": "sap-b1-adapter-service"}
+    """Liveness incl. ReportingDB (SELECT 1, cached 10 s). 503 when the DB is unreachable,
+    so the admin Service Health list shows the adapter as down instead of a false UP."""
+    if check_db():
+        return {"status": "ok", "service": "sap-b1-adapter-service", "db": "ok"}
+    return JSONResponse(
+        status_code=503,
+        content={"status": "degraded", "service": "sap-b1-adapter-service", "db": "error"},
+    )
 
 
 @router.post(
