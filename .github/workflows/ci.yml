@@ -1,0 +1,37 @@
+# Készítő: CLAUDE | Model: Opus 5.5 | Készült: 2026-12-09 | Verzió: 0.1.0
+# Módosítás dátuma: 2026-12-09 | Módosítás leírása: első változat
+# Basic checks on every push and pull request:
+#   - every Python file in services/ and shared/ compiles
+#   - both docker-compose files parse and interpolate
+# Verziótörténet: 0.1.0 – 2026-12-09 – első változat
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-compile:
+    name: Python compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile services and shared code
+        run: python -m compileall -q -x '(node_modules|\.venv)' services shared
+
+  compose-config:
+    name: Compose config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose files
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f infrastructure/mssql/docker-compose.yml config -q
