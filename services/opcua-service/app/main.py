@@ -66,6 +66,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Self-registration in the admin service list (auth-service); no-op without SERVICE_REGISTRATION_TOKEN
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="opcua-service", api_endpoint="/opcua", pascal_name="OpcuaService",
+    description="Siemens S7-1500 OPC-UA polling, InfluxDB timeseries persistence",
+    make_command="make up-opcua",
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

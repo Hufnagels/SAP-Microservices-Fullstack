@@ -1,17 +1,21 @@
 """
 Auth routes: login, me, health, and user CRUD (admin).
 """
+import hmac
 import json
 import logging
+import os
+import re
 import subprocess
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Header, Response
 from pydantic import BaseModel
 
 from app.database import (
     get_conn, list_users, get_user, get_user_by_username, update_user, delete_user,
     get_permissions, set_permissions, ROLE_RANK,
     list_services, get_service, create_service, update_service, delete_service,
+    register_service_upsert,
 )
 from app import security
 
@@ -316,6 +320,48 @@ def add_service(
         if "unique" in str(e).lower():
             raise HTTPException(status_code=409, detail=f"Service '{req.name}' already exists")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class ServiceRegisterRequest(BaseModel):
+    name: str
+    api_endpoint: str
+    pascal_name: Optional[str] = None
+    description: Optional[str] = None
+    service_url: Optional[str] = None
+    port: Optional[int] = None
+    make_command: Optional[str] = None
+
+
+_SERVICE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,98}$")
+_API_ENDPOINT_RE = re.compile(r"^/[a-z0-9][a-z0-9/_-]{0,198}$")
+
+
+@router.post("/services/register", summary="Service self-registration (shared token)")
+def register_service(
+    req: ServiceRegisterRequest,
+    response: Response,
+    x_registration_token: Optional[str] = Header(default=None),
+):
+    """Upsert a service row by name. Called by each service at startup.
+
+    Auth: X-Registration-Token must equal SERVICE_REGISTRATION_TOKEN. If the server
+    has no token configured the endpoint is disabled (503).
+    """
+    expected = os.getenv("SERVICE_REGISTRATION_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="Self-registration disabled")
+    if not x_registration_token or not hmac.compare_digest(x_registration_token, expected):
+        raise HTTPException(status_code=401, detail="Invalid registration token")
+    if not _SERVICE_NAME_RE.match(req.name):
+        raise HTTPException(status_code=422, detail="Invalid service name")
+    if not _API_ENDPOINT_RE.match(req.api_endpoint):
+        raise HTTPException(status_code=422, detail="Invalid api_endpoint")
+    if req.port is not None and not (1 <= req.port <= 65535):
+        raise HTTPException(status_code=422, detail="Invalid port")
+    row, created = register_service_upsert(**req.model_dump())
+    response.status_code = 201 if created else 200
+    log.info("service %s %s via self-registration", req.name, "created" if created else "refreshed")
+    return row
 
 
 @router.put("/services/{service_id}")

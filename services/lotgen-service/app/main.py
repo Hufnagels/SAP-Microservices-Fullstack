@@ -13,6 +13,14 @@ settings = Settings()
 
 app = FastAPI(title="LOTGEN Backend", version="1.0.0")
 
+# Self-registration in the admin service list (auth-service); no-op without SERVICE_REGISTRATION_TOKEN
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="lotgen-service", api_endpoint="/lot", pascal_name="LotgenService",
+    description="LOT / sarzsszám generálás és címkenyomtatás (LOTGEN)",
+    make_command="make up",
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

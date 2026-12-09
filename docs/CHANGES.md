@@ -4,6 +4,27 @@ All notable changes to the MicroServices monorepo are documented here.
 
 ---
 
+## 2026-12-09 — Service self-registration
+
+### auth-service
+- **`POST /auth/services/register`** — upsert by `name`, protected by `X-Registration-Token` (= `SERVICE_REGISTRATION_TOKEN`; empty → 503). Validates name, `api_endpoint`, port. Never touches `is_active`. 201 on create, 200 on refresh.
+- **`database.py`** — `register_service_upsert()`; `services.last_registered_at` column (added idempotently); `services_id_seq` re-synced to `MAX(id)` on startup (fixes duplicate-key errors after rows inserted with explicit ids).
+- **`main.py`** — auth-service registers its own row at startup.
+
+### shared/python_common
+- **`service_registry.py`** (new, stdlib only) — `register_service(...)`: background thread, backoff retry, no-op without token.
+
+### Services
+- All 11 FastAPI services call `register_service(...)` after creating `app` (incl. `lotgen-service`, which was missing from the list).
+- `binpack`, `file`, `labeling`, `lotgen` Dockerfiles now `COPY shared /app/shared`.
+- `docker-compose.yml` — `SERVICE_REGISTRATION_TOKEN` passed to auth-service and all 11 services; `.env.example` has the placeholder.
+
+### Also on 2026-12-09
+- `.env.example` — `VPN_BYPASS=true` (permanent OpenVPN on the MikroTik; `/dev/net/tun` deactivated).
+- `frontend/admin-ui/nginx.conf` — `/lot` proxied; prefixes match whole path segments; HTML navigations get the SPA (fixes reload of `/files/...` pages).
+
+---
+
 ## 2026-03-20 (session 12)
 
 ### auth-service — `POST /auth/refresh` endpoint

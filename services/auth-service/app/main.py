@@ -44,4 +44,14 @@ def on_startup():
             settings.bootstrap_admin_username,
             settings.bootstrap_admin_password,
         )
+    # Self-registration: auth-service writes its own row directly (no HTTP round trip)
+    try:
+        database.register_service_upsert(
+            name="auth-service", pascal_name="AuthService",
+            description="JWT authentication, user management, role permissions",
+            service_url="http://auth-service:8000", port=8000,
+            make_command="make dev-auth", api_endpoint="/auth",
+        )
+    except Exception as e:  # never block startup on the registry
+        log.warning("auth-service self-registration failed: %s", e)
     log.info("Auth service started — DB initialized, security configured")

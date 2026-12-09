@@ -46,6 +46,8 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY services/my-service/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
+# Shared python common (service_registry for self-registration)
+COPY shared /app/shared
 COPY services/my-service/app /app/app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
@@ -96,6 +98,13 @@ logging.basicConfig(level=logging.INFO)
 settings = Settings()
 
 app = FastAPI(title="My Service", version="1.0.0")
+
+# Self-registration in the admin service list (see "Service self-registration" below)
+from shared.python_common.service_registry import register_service  # noqa: E402
+register_service(
+    name="my-service", api_endpoint="/my", pascal_name="MyService",
+    description="What this service does", make_command="make up",
+)
 
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
@@ -341,6 +350,31 @@ Do **not** hardcode `http://localhost:80` — that breaks inside Docker.
 ```
 
 ---
+
+### 2d. Self-registration token (every service)
+
+Add to the service's `environment:` block:
+
+```yaml
+      SERVICE_REGISTRATION_TOKEN: ${SERVICE_REGISTRATION_TOKEN:-}
+```
+
+### Service self-registration (since 2026-12-09)
+
+The admin UI "Service Health" list is the `services` table of auth-service. A service no longer
+needs a manual DB insert: on startup `register_service(...)` (`shared/python_common/service_registry.py`)
+calls `POST /auth/services/register` in a background thread.
+
+| Rule | Behaviour |
+|---|---|
+| Auth | header `X-Registration-Token` = `SERVICE_REGISTRATION_TOKEN` (same value in `.env` for all services) |
+| Token empty | helper does nothing; endpoint answers 503 |
+| Key | `name` (upsert); descriptive fields refreshed with non-null values; `last_registered_at` set |
+| `is_active` | never changed by registration — an admin's "off" stays off |
+| Failure | retries with backoff (2 s → 60 s, ~10 min), never blocks or crashes startup; 401/403/422 are not retried |
+| auth-service | writes its own row directly at startup |
+
+Check: `SELECT name, api_endpoint, last_registered_at FROM services ORDER BY id;` in `auth_db`.
 
 ## Step 5 — Start only the new services
 
