@@ -56,7 +56,7 @@ def connect_sql(retry_count: int = 0):
             "Connection Timeout=30;"
             "Login Timeout=30;"
             "TrustServerCertificate=yes;"
-            "MultipleActiveResultSets=true;"
+            "MARS_Connection=yes;"  # ODBC keyword; ODBC Driver 18.7+ rejects the ADO.NET "MultipleActiveResultSets"
         )
     else:
         connection_string = (
@@ -69,7 +69,7 @@ def connect_sql(retry_count: int = 0):
             "Connection Timeout=30;"
             "Login Timeout=30;"
             "TrustServerCertificate=yes;"
-            "MultipleActiveResultSets=true;"
+            "MARS_Connection=yes;"  # ODBC keyword; ODBC Driver 18.7+ rejects the ADO.NET "MultipleActiveResultSets"
         )
 
     try:
